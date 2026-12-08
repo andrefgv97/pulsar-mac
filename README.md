@@ -47,3 +47,7 @@ El motor se puede probar en Linux, sin la interfaz: `herramientas/linux/revisar-
 - `Fuentes/Centro.swift`: el estado de la app y las acciones de limpiar.
 - `Fuentes/Vista*.swift`: la interfaz (SwiftUI), con siete temas.
 - `Fuentes/Actualizador.swift`: se actualiza sola desde Releases, revisando la huella SHA-256 y la firma.
+
+## Licencia
+
+MIT: puedes usar, copiar, modificar y redistribuir el código, también con fines comerciales, siempre que conserves el aviso de copyright. Se ofrece sin garantía. El texto completo está en [LICENSE](LICENSE).
