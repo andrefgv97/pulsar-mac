@@ -81,7 +81,7 @@ struct FilaApp: View {
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(elegida ? tema.textoSobreAcento : tema.texto)
                     .lineLimit(1)
-                Text(ajustes.t("Usada ", "Used ") + Formato.hace(app.ultimoUso, es: ajustes.es))
+                Text(ajustes.t("Último uso: ", "Last used: ") + Formato.hace(app.ultimoUso, es: ajustes.es))
                     .font(.system(size: 10.5))
                     .foregroundStyle(elegida ? tema.textoSobreAcento.opacity(0.75) : tema.textoSuave)
             }

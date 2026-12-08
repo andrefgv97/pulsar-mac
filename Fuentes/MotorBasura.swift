@@ -10,7 +10,8 @@ enum MotorBasura {
     static let cachesDeDesarrollo: Set<String> = [
         "homebrew", "yarn", "pip", "cocoapods", "pnpm", "ms-playwright", "node-gyp", "go-build", "jetbrains",
         "typescript", "deno", "electron", "electron-builder", "cypress", "org.carthage.carthagekit", "bazel",
-        "org.swift.swiftpm", "com.github.xbmc.kodi", "pypoetry", "uv",
+        "org.swift.swiftpm", "pypoetry", "uv", "bazelisk", "carthage", "composer", "gradle", "maven",
+        "huggingface-cli", "rubygems", "sourcekit-lsp", "clangd", "ccache", "sccache",
     ]
     /// Carpeta de caché del navegador → identificador de la app (para saber si está abierto).
     static let cachesDeNavegadores: [String: String] = [
@@ -23,11 +24,21 @@ enum MotorBasura {
         "company.thebrowser.browser": "company.thebrowser.browser",
         "com.duckduckgo.macos.browser": "com.duckduckgo.macos.browser",
     ]
+    /// Cachés de macOS cuyo nombre no empieza con com.apple.
+    static let deMacOS: Set<String> = [
+        "cloudkit", "familycircle", "metadata", "storedownload", "geoservices", "passkit", "animoji", "askpermissiond",
+        "softwareupdate", "nsservicescache", "siritts", "sirittsservice", "biomeagent", "appstoreagent", "akd",
+        "assistant_service", "callhistorydb", "colorsync", "coreaudio", "familycontrols", "findmy", "gamekit",
+        "icloudmailagent", "ids", "imagecapture", "keychain", "locationd", "mobilesync", "parsecd", "photos",
+        "quicklook", "safaribookmarksync", "screentime", "sharingd", "spotlight", "suggestions", "tipsd", "trustd",
+        "voicememos", "weather", "applespell", "diagnostics", "homekit", "maps", "news", "stocks", "podcasts",
+    ]
+
     /// Cachés que no se tocan: los de macOS y el de la propia app.
     static func protegida(_ nombre: String) -> Bool {
         let n = nombre.lowercased()
-        return n.hasPrefix("com.apple.") || n.hasPrefix("com.andromedaphantom.pulsar") || n == "cloudkit"
-            || n == "familycircle" || n == "metadata" || n == "storedownload" || n == "geoservices"
+        return n.hasPrefix("com.apple.") || n.contains(".com.apple.") || n.hasPrefix("group.com.apple")
+            || n.hasPrefix("com.andromedaphantom.pulsar") || deMacOS.contains(n)
     }
 
     static func escanear(progreso: Progreso, appsAbiertas: Set<String>) -> [GrupoBasura] {

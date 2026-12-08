@@ -125,8 +125,15 @@ enum Medidor {
 }
 
 enum Formato {
+    private static let formatoBytes: ByteCountFormatter = {
+        let f = ByteCountFormatter()
+        f.countStyle = .file
+        f.allowsNonnumericFormatting = false
+        return f
+    }()
+
     static func bytes(_ n: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: n, countStyle: .file)
+        formatoBytes.string(fromByteCount: n)
     }
 
     static func numero(_ n: Int) -> String {

@@ -109,7 +109,7 @@ struct Tema {
         fondo: Color(hex: 0xFDEFF3), panel: Color(hex: 0xFFFFFF),
         texto: Color(hex: 0x3A2331), textoSuave: Color(hex: 0x86607A), grabado: Color(hex: 0x6E3A58),
         acento: Color(hex: 0xC92F66), textoSobreAcento: Color(hex: 0xFFFFFF),
-        peligro: Color(hex: 0xC8323C), exito: Color(hex: 0x2F9E6E), lectura: Color(hex: 0xF7A8C6),
+        peligro: Color(hex: 0xC8323C), exito: Color(hex: 0x2F9E6E), lectura: Color(hex: 0xA8285A),
         fuenteTitulo: "HiraMinProN-W6", fuenteRotulo: "HiraMinProN-W3",
         metal: false, oscuro: false)
 

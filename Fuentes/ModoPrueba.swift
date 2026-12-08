@@ -19,6 +19,13 @@ enum ModoPrueba {
 
     static var activo: Bool { carpeta != nil }
 
+    /// ¿La ruta está dentro de la carpeta de muestra? (/tmp y /private/tmp son la misma carpeta.)
+    static func esDeMuestra(_ url: URL) -> Bool {
+        guard let muestra = carpetaMuestra else { return false }
+        func sinPrivate(_ ruta: String) -> String { ruta.hasPrefix("/private/") ? String(ruta.dropFirst(8)) : ruta }
+        return sinPrivate(url.standardizedFileURL.path).hasPrefix(sinPrivate(muestra.path) + "/")
+    }
+
     private enum Paso {
         case tema(TemaID)
         case esperar(Double)

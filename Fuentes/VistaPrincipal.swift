@@ -21,10 +21,11 @@ struct VistaPrincipal: View {
             }
             if let aviso = centro.aviso {
                 VStack {
-                    Spacer()
                     BannerAviso(aviso: aviso)
-                        .padding(.bottom, 22)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .padding(.top, 22)
+                        .padding(.leading, 266)
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                    Spacer()
                 }
                 .id(aviso.id)
             }
@@ -95,7 +96,7 @@ struct BarraLateral: View {
                 HStack(spacing: 8) {
                     Image(systemName: "trash")
                         .foregroundStyle(tema.textoSuave)
-                    Text(ajustes.t("Papelera: ", "Trash: ") + (centro.papelera.map { Formato.bytes($0) } ?? "—"))
+                    Text(ajustes.t("Papelera: ", "Trash: ") + textoPapelera)
                         .font(.system(size: 11.5))
                         .foregroundStyle(tema.textoSuave)
                     Spacer()
@@ -126,6 +127,13 @@ struct BarraLateral: View {
         }
         .frame(maxHeight: .infinity, alignment: .top)
         .panelConsola()
+    }
+}
+
+extension BarraLateral {
+    fileprivate var textoPapelera: String {
+        guard let bytes = centro.papelera else { return "—" }
+        return bytes == 0 ? ajustes.t("vacía", "empty") : Formato.bytes(bytes)
     }
 }
 

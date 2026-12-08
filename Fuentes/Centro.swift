@@ -36,7 +36,15 @@ final class Centro: ObservableObject {
     /// Lo que ocupa la Papelera; nil si macOS no deja medirla.
     @Published private(set) var papelera: Int64?
     @Published private(set) var accesoTotal: Bool?
-    @Published var aviso: Aviso?
+    @Published var aviso: Aviso? {
+        didSet {
+            // Los avisos de éxito se van solos; los de error se quedan hasta cerrarlos.
+            guard let nuevo = aviso, !nuevo.error, !ModoPrueba.activo else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 14) { [weak self] in
+                if self?.aviso?.id == nuevo.id { self?.aviso = nil }
+            }
+        }
+    }
     @Published var trabajando: String?
 
     // Resultados.
@@ -400,8 +408,7 @@ final class Centro: ObservableObject {
     /// Lo hace de verdad: simuladores con Xcode, todo lo demás a la Papelera. Después quita de las listas lo que se fue.
     func ejecutar(_ pedidos: [Elemento], despues: ((Set<String>) -> Void)? = nil) {
         // En la prueba automática solo se tocan los archivos de muestra.
-        let muestra = ModoPrueba.carpetaMuestra?.path ?? "/nada"
-        let lista = ModoPrueba.activo ? pedidos.filter { $0.url.path.hasPrefix(muestra) } : pedidos
+        let lista = ModoPrueba.activo ? pedidos.filter { ModoPrueba.esDeMuestra($0.url) } : pedidos
         trabajando = a.t("Moviendo a la Papelera…", "Moving to the Trash…")
         let simuladores = lista.compactMap { e -> (String, String)? in
             if case .simulador(let udid) = e.accion { return (e.id, udid) }

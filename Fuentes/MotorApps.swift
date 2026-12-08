@@ -96,8 +96,8 @@ enum MotorApps {
         if partes.count == 2, partes[0].count == 10, partes[0].allSatisfy({ $0.isUppercase || $0.isNumber }) {
             n = partes[1]
         }
-        if n.lowercased().hasPrefix("group.") {
-            n = String(n.dropFirst(6))
+        for prefijo in ["group.", "groups."] where n.lowercased().hasPrefix(prefijo) {
+            n = String(n.dropFirst(prefijo.count))
         }
         return n
     }
@@ -140,9 +140,10 @@ enum MotorApps {
             && partes[0].count <= 8 && !partes[0].allSatisfy({ $0.isNumber })
     }
 
+    /// Lo de Apple (incluida Atajos, que viene de Workflow: is.workflow.*) y lo de la propia app no se toca.
     static func esDeApple(_ id: String) -> Bool {
-        id.hasPrefix("com.apple.") || id.hasPrefix("apple.") || id.hasPrefix("systemgroup.com.apple")
-            || id.hasPrefix("group.com.apple") || id.hasPrefix("com.andromedaphantom.pulsar")
+        id.hasPrefix("com.apple.") || id.contains(".com.apple.") || id.hasPrefix("apple.") || id.hasPrefix("is.workflow.")
+            || id.hasPrefix("systemgroup.") || id.hasPrefix("group.com.apple") || id.hasPrefix("com.andromedaphantom.pulsar")
     }
 
     /// Carpetas y preferencias en ~/Library de apps que ya no están en la Mac, y agentes de inicio sin programa.

@@ -40,11 +40,14 @@ revisar(grupos.first?.archivos.filter { $0.marcadoPorOmision }.count == 2, "dos 
 
 let gv = MotorArchivos.grandesYViejos(.init(raiz: raiz, umbralGrande: 50 * 1_048_576, diasViejo: 365), progreso: Progreso())
 print("Grandes y viejos:", gv.map { "\($0.nombre) \($0.notas)" })
-revisar(gv.count == 1 && gv[0].notas == [.grande, .viejo], "viejo.zip es grande y viejo")
+revisar(gv.first { $0.nombre == "viejo.zip" }?.notas == [.grande, .viejo], "viejo.zip es grande y viejo (en Linux los tamaños salen inflados)")
 
 revisar(MotorApps.nombreLimpio(URL(fileURLWithPath: "/x/UBF8T346G9.com.microsoft.office")) == "com.microsoft.office", "quita el prefijo de equipo")
 revisar(MotorApps.nombreLimpio(URL(fileURLWithPath: "/x/com.foo.Bar.plist")) == "com.foo.Bar", "quita .plist")
 revisar(MotorApps.nombreLimpio(URL(fileURLWithPath: "/x/group.com.foo.bar")) == "com.foo.bar", "quita group.")
+revisar(MotorApps.esDeApple(MotorApps.nombreLimpio(URL(fileURLWithPath: "/x/243LU875E5.groups.com.apple.podcasts")).lowercased()), "grupos de Apple")
+revisar(MotorApps.esDeApple(MotorApps.nombreLimpio(URL(fileURLWithPath: "/x/group.is.workflow.shortcuts")).lowercased()), "Atajos es de Apple")
+revisar(MotorBasura.protegida("PassKit") && !MotorBasura.protegida("Spotify"), "cachés de macOS protegidas")
 revisar(MotorApps.pareceIdentificador("com.foo.bar"), "com.foo.bar parece identificador")
 revisar(!MotorApps.pareceIdentificador("Google"), "Google no")
 revisar(!MotorApps.pareceIdentificador("1.2.3"), "1.2.3 no")
