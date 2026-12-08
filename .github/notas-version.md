@@ -10,3 +10,5 @@ Lo que hace:
 - **Grandes y viejos**, **Duplicados** (detecta clones APFS) y **Apps dormidas** (más de 100 días sin abrir).
 
 Todo va primero a la Papelera. Siete temas, español e inglés.
+
+**1.0.1:** después de limpiar duplicados, desaparecen los grupos donde solo quedan el original y sus clones.

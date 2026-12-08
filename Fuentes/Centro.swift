@@ -464,7 +464,9 @@ final class Centro: ObservableObject {
         duplicados = duplicados.compactMap { g in
             var g = g
             g.archivos.removeAll { ids.contains($0.id) }
-            return g.archivos.count > 1 ? g : nil
+            // Si solo quedan el original y sus clones, ya no hay nada que liberar en ese grupo.
+            let quedanCopias = g.archivos.contains { !$0.notas.contains(.original) && !$0.notas.contains(.clon) }
+            return g.archivos.count > 1 && quedanCopias ? g : nil
         }
         for (app, lista) in restosApp {
             restosApp[app] = lista.filter { !ids.contains($0.id) }
