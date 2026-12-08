@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>es</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+		<string>en</string>
+	</array>
+	<key>CFBundleDisplayName</key>
+	<string>Púlsar</string>
+	<key>CFBundleName</key>
+	<string>Púlsar</string>
+	<key>CFBundleExecutable</key>
+	<string>Pulsar</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.andromedaphantom.pulsar.mac</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundleVersion</key>
+	<string>1</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>14.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.utilities</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Andromeda Phantom</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Púlsar le pide al Finder que vacíe la Papelera cuando tú lo pides. / Pulsar asks Finder to empty the Trash when you ask it to.</string>
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Púlsar busca archivos grandes y duplicados en tu Escritorio. No envía nada a ningún lado. / Pulsar looks for large and duplicate files on your Desktop. It sends nothing anywhere.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Púlsar busca archivos grandes y duplicados en Documentos. No envía nada a ningún lado. / Pulsar looks for large and duplicate files in Documents. It sends nothing anywhere.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Púlsar busca instaladores viejos, archivos grandes y duplicados en Descargas. No envía nada a ningún lado. / Pulsar looks for old installers, large and duplicate files in Downloads. It sends nothing anywhere.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Púlsar mide lo que ocupa el disco que elegiste. / Pulsar measures the disk you chose.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Púlsar mide lo que ocupa la carpeta que elegiste. / Pulsar measures the folder you chose.</string>
+</dict>
+</plist>

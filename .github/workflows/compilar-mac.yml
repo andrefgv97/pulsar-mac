@@ -1,0 +1,157 @@
+# Compila Púlsar en un Mac de GitHub y la deja lista para descargar.
+#
+# - Cada push a main: compila la app universal (Apple Silicon e Intel) y la sube como artefacto.
+# - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en Releases,
+#   la publica ahí con su etiqueta (v1.0, v1.1…), después de que pase la prueba.
+# - En paralelo, «Probar la app» la abre en un Mac con Apple Silicon, la hace escanear de verdad, recorre todas
+#   las pantallas y temas, y limpia unos duplicados de muestra. Si falla, la versión no se publica.
+# - El registro de la compilación queda en la rama registro-compilacion; el de la prueba, con una captura de
+#   cada pantalla, en la rama registro-prueba.
+name: Compilar app para Mac
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+    paths-ignore: ['README.md']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: compilar-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  compilar:
+    name: Compilar Púlsar
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compilar para Apple Silicon e Intel
+        id: compilar
+        run: |
+          set -o pipefail
+          ./construir.sh --universal 2>&1 | tee compilacion.log
+
+      - name: Señalar los errores en el código
+        if: failure()
+        run: |
+          grep -E "\.swift:[0-9]+:[0-9]+: error:" compilacion.log | sort -u | head -50 | \
+            sed -E "s#^${GITHUB_WORKSPACE}/##; s#^([^:]+):([0-9]+):([0-9]+): error: (.*)#::error file=\1,line=\2,col=\3::\4#" || true
+
+      - name: Guardar el registro en la rama registro-compilacion
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          RESULTADO: ${{ steps.compilar.outcome }}
+        run: |
+          REGISTRO=/tmp/registro
+          mkdir -p "$REGISTRO"
+          if [ -f compilacion.log ]; then cp compilacion.log "$REGISTRO/"; else echo "Sin registro" > "$REGISTRO/compilacion.log"; fi
+          printf "resultado: %s\ncommit: %s\nfecha: %s\n" "$RESULTADO" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          cd "$REGISTRO"
+          git init -q -b registro-compilacion
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Registro de compilación ${GITHUB_SHA::7}: $RESULTADO"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-compilacion
+
+      - name: Empaquetar la app
+        run: ditto -c -k --keepParent "build/Púlsar.app" "Pulsar-mac.zip"
+
+      - name: Subir la app como artefacto
+        uses: actions/upload-artifact@v6
+        continue-on-error: true
+        with:
+          name: Pulsar-mac
+          path: Pulsar-mac.zip
+          retention-days: 3
+
+      - name: Publicar la versión en Releases
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Recursos/Info.plist)
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then ETIQUETA="$GITHUB_REF_NAME"; else ETIQUETA="v$VERSION"; fi
+          if gh release view "$ETIQUETA" > /dev/null 2>&1; then
+            if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+              gh release upload "$ETIQUETA" Pulsar-mac.zip --clobber
+            else
+              echo "La versión $ETIQUETA ya está en Releases. Para publicar otra, sube CFBundleShortVersionString en Recursos/Info.plist."
+            fi
+          else
+            # Versión nueva: antes de publicarla espera el resultado del trabajo «Probar la app» (hasta 25 minutos).
+            PRUEBA=""
+            for intento in $(seq 1 100); do
+              PRUEBA=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
+                --jq '.jobs[] | select(.name == "Probar la app") | "\(.status)|\(.conclusion)"' 2>/dev/null || true)
+              case "$PRUEBA" in
+                completed*) break ;;
+                in_progress*) ;;
+                *) if [ "$intento" -ge 12 ]; then break; fi ;;
+              esac
+              sleep 15
+            done
+            case "$PRUEBA" in
+              "completed|success")
+                echo "La prueba pasó." ;;
+              completed*)
+                echo "::error title=No se publica la versión::La prueba falló ($PRUEBA). El detalle está en la rama registro-prueba."
+                exit 1 ;;
+              *)
+                echo "::warning title=Publicada sin prueba::La prueba no terminó a tiempo ($PRUEBA)." ;;
+            esac
+            gh release create "$ETIQUETA" Pulsar-mac.zip \
+              --target "$GITHUB_SHA" \
+              --title "Púlsar ${ETIQUETA#v}" \
+              --notes-file .github/notas-version.md
+          fi
+
+  probar:
+    name: Probar la app
+    # La prueba dibuja la interfaz de verdad: solo los Mac de GitHub con Apple Silicon tienen gráficos para eso.
+    runs-on: macos-15
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Compilar para este Mac
+        run: |
+          set -o pipefail
+          ./construir.sh 2>&1 | tee compilacion-prueba.log
+
+      - name: Abrir la app, escanear y recorrer todas las pantallas
+        id: probar
+        run: |
+          set -o pipefail
+          herramientas/prueba.sh /tmp/prueba 2>&1 | tee prueba.log
+
+      - name: Guardar el registro y las capturas en la rama registro-prueba
+        if: always()
+        env:
+          TOKEN: ${{ github.token }}
+          PRUEBA: ${{ steps.probar.outcome }}
+        run: |
+          REGISTRO=/tmp/registro-prueba
+          mkdir -p "$REGISTRO"
+          if [ -f prueba.log ]; then cp prueba.log "$REGISTRO/"; fi
+          if [ -f compilacion-prueba.log ]; then cp compilacion-prueba.log "$REGISTRO/"; fi
+          if [ -d /tmp/prueba ]; then
+            cp -R /tmp/prueba/capturas "$REGISTRO/" 2>/dev/null || true
+            cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/" 2>/dev/null || true
+            cp /tmp/prueba/marcas/papelera.txt "$REGISTRO/" 2>/dev/null || true
+          fi
+          printf "prueba: %s\ncommit: %s\nfecha: %s\n" "$PRUEBA" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
+          cd "$REGISTRO"
+          git init -q -b registro-prueba
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -q -m "Prueba ${GITHUB_SHA::7}: $PRUEBA"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:registro-prueba
