@@ -32,6 +32,16 @@ for opcion in "$@"; do
   esac
 done
 
+# El motor del antivirus (YARA). Se compila una vez y se guarda en antivirus/build.
+if [ ! -x antivirus/build/yara ] || [ ! -x antivirus/build/yarac ]; then
+  if ! command -v autoreconf >/dev/null 2>&1; then
+    echo "Para compilar el antivirus hacen falta autoconf, automake y libtool:"
+    echo "  brew install autoconf automake libtool"
+    exit 1
+  fi
+  antivirus/construir-yara.sh
+fi
+
 SDK="$(xcrun --sdk macosx --show-sdk-path)"
 rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/obj
@@ -56,8 +66,17 @@ fi
 cp Recursos/Info.plist "$APP/Contents/Info.plist"
 cp Recursos/AppIcon.icns "$APP/Contents/Resources/"
 
+# Antivirus: yara y yarac (ya firmados) y las reglas.
+mkdir -p "$APP/Contents/Helpers" "$APP/Contents/Resources/Reglas/elastic"
+cp antivirus/build/yara antivirus/build/yarac "$APP/Contents/Helpers/"
+cp antivirus/build/LICENCIA-YARA.txt "$APP/Contents/Resources/Reglas/"
+cp antivirus/reglas/pulsar.yar "$APP/Contents/Resources/Reglas/"
+cp antivirus/reglas/elastic/*.yar antivirus/reglas/elastic/LICENCIA-Elastic-2.0.txt "$APP/Contents/Resources/Reglas/elastic/"
+
 # La firma local ("-") basta para usar la app en tu propio Mac.
 echo "Firmando…"
+codesign --force --sign - "$APP/Contents/Helpers/yara"
+codesign --force --sign - "$APP/Contents/Helpers/yarac"
 codesign --force --sign - "$APP"
 # La misma revisión que hace el actualizador antes de instalar una versión nueva.
 codesign --verify --deep --strict "$APP"

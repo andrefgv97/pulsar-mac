@@ -94,14 +94,23 @@ final class Centro: ObservableObject {
     // MARK: - Escanear
 
     func estado(_ s: Seccion) -> EstadoEscaneo {
+        if s == .antivirus {
+            let av = Antivirus.compartido
+            if let tipo = av.analizando, tipo != .archivos { return .escaneando }
+            return av.ultimoAnalisis.map { .listo($0) } ?? .nunca
+        }
         // Las apps dormidas salen del mismo escaneo que el desinstalador.
-        estados[s == .dormidas ? .desinstalar : s] ?? .nunca
+        return estados[s == .dormidas ? .desinstalar : s] ?? .nunca
     }
 
     func escanear(_ s: Seccion) {
         switch s {
         case .resumen:
             escanearTodo()
+        case .antivirus:
+            Antivirus.compartido.analizar(.rapido)
+        case .actividad:
+            break
         case .mapa:
             let carpeta = carpetaMapa
             correr(.mapa, { MotorMapa.escanear(carpeta, progreso: $0) }) { nodo in
@@ -150,11 +159,20 @@ final class Centro: ObservableObject {
         for s in [Seccion.basura, .desinstalar, .restos, .grandes, .duplicados] where estado(s) != .escaneando {
             escanear(s)
         }
+        if Antivirus.compartido.analizando == nil {
+            Antivirus.compartido.analizar(.rapido)
+        }
     }
 
-    var escaneandoAlgo: Bool { !progresos.isEmpty || midiendoApps }
+    var escaneandoAlgo: Bool {
+        if let tipo = Antivirus.compartido.analizando, tipo != .archivos { return true }
+        return !progresos.isEmpty || midiendoApps
+    }
 
     func cancelar(_ s: Seccion) {
+        if s == .resumen || s == .antivirus {
+            Antivirus.compartido.cancelar()
+        }
         if s == .resumen {
             progresos.values.forEach { $0.cancelar() }
         } else {
@@ -352,7 +370,7 @@ final class Centro: ObservableObject {
         case .desinstalar: return apps.reduce(0) { $0 + ($1.tamano ?? 0) }
         case .dormidas: return appsDormidas.reduce(0) { $0 + ($1.tamano ?? 0) }
         case .mapa: return raizMapa?.tamano
-        case .resumen: return nil
+        case .resumen, .antivirus, .actividad: return nil
         }
     }
 

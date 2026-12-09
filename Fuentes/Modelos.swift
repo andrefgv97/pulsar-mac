@@ -2,7 +2,7 @@ import Foundation
 
 /// Las secciones de la app, en el orden de la barra lateral.
 enum Seccion: String, CaseIterable, Identifiable {
-    case resumen, mapa, basura, desinstalar, restos, grandes, duplicados, dormidas
+    case resumen, mapa, basura, desinstalar, restos, grandes, duplicados, dormidas, antivirus, actividad
 
     var id: String { rawValue }
 
@@ -16,8 +16,13 @@ enum Seccion: String, CaseIterable, Identifiable {
         case .grandes: return es ? "Grandes y viejos" : "Large & old"
         case .duplicados: return es ? "Duplicados" : "Duplicates"
         case .dormidas: return es ? "Apps dormidas" : "Sleeping apps"
+        case .antivirus: return "Antivirus"
+        case .actividad: return es ? "Administrador de tareas" : "Task manager"
         }
     }
+
+    /// Las que escanean y limpian; las otras dos son herramientas en vivo.
+    var esDeLimpieza: Bool { self != .antivirus && self != .actividad && self != .resumen }
 
     var simbolo: String {
         switch self {
@@ -29,6 +34,8 @@ enum Seccion: String, CaseIterable, Identifiable {
         case .grandes: return "archivebox"
         case .duplicados: return "plus.square.on.square"
         case .dormidas: return "moon.zzz"
+        case .antivirus: return "shield.lefthalf.filled"
+        case .actividad: return "waveform.path.ecg.rectangle"
         }
     }
 }

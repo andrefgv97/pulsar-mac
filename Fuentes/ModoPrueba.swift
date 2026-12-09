@@ -31,12 +31,19 @@ enum ModoPrueba {
         case esperar(Double)
         /// Espera a que terminen todos los escaneos (hasta el límite en segundos).
         case esperarEscaneos(Double)
+        /// Espera a que el antivirus tenga sus reglas listas.
+        case esperarAntivirus(Double)
         case marca(String)
         case accion(() -> Void)
     }
 
     private static var pasos: [Paso] = []
     private static var marcadosAntes: [URL] = []
+    private static var resultadosAntivirus: [String] = []
+    private static var resultadosActividad: [String] = []
+    private static var antivirus: Antivirus { Antivirus.compartido }
+    private static var actividad: Actividad { Actividad.compartido }
+    private static let pidPrueba: Int32? = ProcessInfo.processInfo.environment["PULSAR_PRUEBA_PID"].flatMap { Int32($0) }
     private static var centro: Centro { Centro.compartido }
 
     static func arrancar() {
@@ -58,18 +65,32 @@ enum ModoPrueba {
             .accion { NSApp.activate(ignoringOtherApps: true) },
             .esperar(0.5),
             .marca("0-arranque"),
+            .esperarAntivirus(60),
             .accion {
                 centro.escanearTodo()
                 centro.escanear(.mapa)
             },
             .esperar(1.5),
             .marca("1-escaneando"),
-            .esperarEscaneos(360),
+            .esperarEscaneos(480),
+            // El antivirus revisa además la carpeta de muestra (EICAR y el archivo de prueba de Púlsar).
+            .accion { antivirus.analizar(.carpeta(muestra)) },
+            .esperar(1.0),
+            .esperarEscaneos(120),
             .esperar(1.0),
             .marca("1-resumen"),
         ]
         // 2. Cada sección con lo que encontró.
         for s in Seccion.allCases where s != .resumen {
+            if s == .actividad {
+                lista += [.accion { centro.seccion = .actividad }, .esperar(6.0), .marca("2-actividad-procesos"),
+                          .accion { probarProcesos() }, .esperar(1.0),
+                          .accion { actividad.pestana = .rendimiento }, .esperar(8.0), .marca("2-actividad-rendimiento"),
+                          .accion { actividad.pestana = .red }, .esperar(7.0), .marca("2-actividad-red"),
+                          .accion { actividad.pestana = .inicio }, .esperar(5.0), .marca("2-actividad-inicio"),
+                          .accion { actividad.pestana = .procesos; anotarActividad() }]
+                continue
+            }
             lista += [.accion { centro.seccion = s }, .esperar(1.4)]
             if s == .desinstalar {
                 lista += [.accion {
@@ -86,11 +107,12 @@ enum ModoPrueba {
         // 3. Ajustes.
         lista += [.accion { centro.mostrarAjustes = true }, .esperar(1.5), .marca("3-ajustes"),
                   .accion { centro.mostrarAjustes = false }, .esperar(0.8)]
-        // 4. Cada tema en el resumen, el mapa y la basura.
+        // 4. Cada tema en el resumen, el mapa, la basura y el antivirus.
         for tema in temas {
             lista += [.tema(tema), .accion { centro.seccion = .resumen }, .esperar(1.4), .marca("4-\(tema.rawValue)-resumen"),
                       .accion { centro.seccion = .mapa }, .esperar(1.0), .marca("4-\(tema.rawValue)-mapa"),
-                      .accion { centro.seccion = .basura }, .esperar(1.0), .marca("4-\(tema.rawValue)-basura")]
+                      .accion { centro.seccion = .basura }, .esperar(1.0), .marca("4-\(tema.rawValue)-basura"),
+                      .accion { centro.seccion = .antivirus }, .esperar(1.0), .marca("4-\(tema.rawValue)-antivirus")]
         }
         // Cambios rápidos de tema.
         for _ in 0..<2 {
@@ -109,6 +131,16 @@ enum ModoPrueba {
             .esperar(6.0),
             .accion { revisarPapelera() },
             .marca("5-despues-de-limpiar"),
+            // 6. El antivirus: aislar EICAR, regresarlo y ver que la vigilancia lo vuelve a encontrar.
+            .accion { centro.seccion = .antivirus },
+            .esperar(1.0),
+            .accion { probarAislar() },
+            .esperar(1.5),
+            .marca("6-antivirus-cuarentena"),
+            .accion { probarRestaurar() },
+            .esperar(8.0),
+            .accion { revisarAntivirus() },
+            .marca("6-antivirus-final"),
             .marca("9-fin"),
             .accion { NSApp.terminate(nil) },
         ]
@@ -127,6 +159,8 @@ enum ModoPrueba {
             DispatchQueue.main.asyncAfter(deadline: .now() + segundos) { siguiente() }
         case .esperarEscaneos(let limite):
             esperarEscaneos(hasta: Date().addingTimeInterval(limite))
+        case .esperarAntivirus(let limite):
+            esperarAntivirus(hasta: Date().addingTimeInterval(limite))
         case .marca(let nombre):
             marcar(nombre)
         case .accion(let hacer):
@@ -142,6 +176,102 @@ enum ModoPrueba {
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { esperarEscaneos(hasta: limite) }
+    }
+
+    private static func esperarAntivirus(hasta limite: Date) {
+        if !antivirus.preparando || Date() > limite {
+            siguiente()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { esperarAntivirus(hasta: limite) }
+    }
+
+    // MARK: - Antivirus
+
+    private static var eicar: Amenaza? { antivirus.amenazas.first { $0.regla == "Pulsar_Prueba_EICAR" && esDeMuestra($0.url) } }
+    private static var rutaEICAR: URL?
+
+    private static func probarAislar() {
+        let fuentes = antivirus.fuentes.map { "\($0.id)=\($0.reglas)\($0.cargada ? "" : " (sin cargar)")" }.joined(separator: ", ")
+        resultadosAntivirus.append("firmas: \(fuentes)")
+        if let error = antivirus.errorReglas { resultadosAntivirus.append("aviso de reglas: \(error)") }
+        let interna = antivirus.amenazas.contains { $0.regla == "Pulsar_Prueba_Interna" }
+        resultadosAntivirus.append("amenazas: \(antivirus.amenazas.map { $0.regla }.joined(separator: ", "))")
+        resultadosAntivirus.append("sospechas: \(antivirus.sospechas.map { $0.origen }.joined(separator: ", "))")
+        guard let e = eicar else {
+            resultadosAntivirus.insert("falla: no encontró EICAR", at: 0)
+            return
+        }
+        if !interna { resultadosAntivirus.insert("falla: no encontró el archivo de prueba de Púlsar", at: 0) }
+        if !antivirus.sospechas.contains(where: { $0.origen == "com.pulsar.prueba.agente" }) {
+            resultadosAntivirus.insert("falla: no marcó el agente de inicio que descarga y ejecuta", at: 0)
+        }
+        rutaEICAR = e.url
+        antivirus.aislar(e, preguntar: false)
+        let aislado = !FileManager.default.fileExists(atPath: e.url.path) && antivirus.cuarentena.contains { $0.rutaOriginal == e.url.path }
+        resultadosAntivirus.append(aislado ? "cuarentena ok" : "falla: EICAR no quedó aislado")
+    }
+
+    private static func probarRestaurar() {
+        guard let ruta = rutaEICAR, let c = antivirus.cuarentena.first(where: { $0.rutaOriginal == ruta.path }) else { return }
+        antivirus.restaurar(c)
+        resultadosAntivirus.append(FileManager.default.fileExists(atPath: ruta.path) ? "restaurar ok" : "falla: no se restauró")
+    }
+
+    private static func revisarAntivirus() {
+        // Al regresar EICAR, la vigilancia en tiempo real debió encontrarlo otra vez.
+        resultadosAntivirus.append(eicar != nil ? "vigilancia ok" : "falla: la vigilancia no lo volvió a encontrar")
+        var lineas = resultadosAntivirus
+        if !lineas.contains(where: { $0.hasPrefix("falla") }) { lineas.insert("ok", at: 0) }
+        let texto = lineas.joined(separator: "\n")
+        anotar("Antivirus: " + lineas.joined(separator: " · "))
+        if let carpeta = carpeta {
+            try? texto.write(to: carpeta.appendingPathComponent("antivirus.txt"), atomically: true, encoding: .utf8)
+        }
+    }
+
+    // MARK: - Administrador de tareas
+
+    private static func estadoDe(_ pid: Int32) -> String {
+        Comando.correr("/bin/ps", ["-o", "state=", "-p", "\(pid)"]).texto.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Suspende, reanuda y cierra el proceso de prueba (un «sleep» que lanzó prueba.sh).
+    private static func probarProcesos() {
+        guard let pid = pidPrueba, let p = actividad.procesos.first(where: { $0.pid == pid }) else {
+            resultadosActividad.append("falla: no vi el proceso de prueba")
+            return
+        }
+        actividad.hacer(.suspender, p)
+        usleep(400_000)
+        let suspendido = estadoDe(pid).hasPrefix("T")
+        actividad.hacer(.reanudar, p)
+        usleep(400_000)
+        let reanudado = !estadoDe(pid).hasPrefix("T")
+        actividad.hacer(.terminar, p)
+        usleep(600_000)
+        let estadoFinal = estadoDe(pid)
+        let terminado = estadoFinal.isEmpty || estadoFinal.hasPrefix("Z")
+        resultadosActividad.append(suspendido ? "suspender ok" : "falla: no se suspendió")
+        resultadosActividad.append(reanudado ? "reanudar ok" : "falla: no se reanudó")
+        resultadosActividad.append(terminado ? "terminar ok" : "falla: no se cerró (\(estadoFinal))")
+    }
+
+    private static func anotarActividad() {
+        let procesos = actividad.procesos
+        let s = actividad.sistema
+        resultadosActividad.append("procesos: \(procesos.count) (\(procesos.filter { $0.detallado }.count) con detalle, \(procesos.filter { $0.cpu > 0 }.count) con CPU)")
+        resultadosActividad.append(String(format: "cpu %.0f%%, núcleos %d, memoria %@ de %@, gpu %@", s.cpuTotal, s.cpuNucleos.count,
+                                          Formato.bytes(Int64(s.memoriaUsada)), Formato.bytes(Int64(s.memoriaTotal)),
+                                          s.gpu.map { String(format: "%.0f%%", $0) } ?? "sin dato"))
+        resultadosActividad.append("red: \(procesos.filter { $0.red > 0 }.count) procesos con tráfico · conexiones: \(actividad.conexiones.count) · inicio: \(actividad.inicio.count) · firmas: \(actividad.firmas.count)")
+        if procesos.count < 50 { resultadosActividad.insert("falla: muy pocos procesos", at: 0) }
+        var lineas = resultadosActividad
+        if !lineas.contains(where: { $0.hasPrefix("falla") }) { lineas.insert("ok", at: 0) }
+        anotar("Administrador: " + lineas.joined(separator: " · "))
+        if let carpeta = carpeta {
+            try? lineas.joined(separator: "\n").write(to: carpeta.appendingPathComponent("actividad.txt"), atomically: true, encoding: .utf8)
+        }
     }
 
     /// Escribe el resultado de la limpieza: «ok» si los duplicados marcados ya no están en su lugar.

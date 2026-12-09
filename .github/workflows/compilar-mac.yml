@@ -3,8 +3,10 @@
 # - Cada push a main: compila la app universal (Apple Silicon e Intel) y la sube como artefacto.
 # - Si el número de versión de Recursos/Info.plist (CFBundleShortVersionString) aún no está en Releases,
 #   la publica ahí con su etiqueta (v1.0, v1.1…), después de que pase la prueba.
+# - Antes, «Motor del antivirus» compila YARA (o lo saca de la caché) y prueba las reglas.
 # - En paralelo, «Probar la app» la abre en un Mac con Apple Silicon, la hace escanear de verdad, recorre todas
-#   las pantallas y temas, y limpia unos duplicados de muestra. Si falla, la versión no se publica.
+#   las pantallas y temas, limpia unos duplicados de muestra, aísla y restaura EICAR, y suspende, reanuda y
+#   cierra un proceso de prueba. Si falla, la versión no se publica.
 # - El registro de la compilación queda en la rama registro-compilacion; el de la prueba, con una captura de
 #   cada pantalla, en la rama registro-prueba.
 name: Compilar app para Mac
@@ -25,12 +27,74 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # YARA, el motor del antivirus: se compila solo cuando cambia su receta y se guarda en la caché.
+  motor:
+    name: Motor del antivirus
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Recuperar YARA ya compilado
+        id: guardado
+        uses: actions/cache/restore@v5
+        with:
+          path: antivirus/build
+          key: yara-${{ hashFiles('antivirus/construir-yara.sh') }}
+
+      - name: Compilar YARA (solo cuando cambia su receta)
+        id: armar
+        if: steps.guardado.outputs.cache-hit != 'true'
+        run: |
+          brew install autoconf automake libtool > /dev/null 2>&1 || true
+          antivirus/construir-yara.sh
+
+      - name: Guardar YARA para las próximas compilaciones
+        if: steps.guardado.outputs.cache-hit != 'true' && steps.armar.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: antivirus/build
+          key: yara-${{ hashFiles('antivirus/construir-yara.sh') }}
+
+      - name: Probar las reglas (XProtect de este Mac, Elastic y Púlsar)
+        run: |
+          antivirus/build/yara --version
+          lipo -info antivirus/build/yara
+          for XP in /private/var/protected/xprotect/XProtect.bundle /Library/Apple/System/Library/CoreServices/XProtect.bundle; do
+            REGLAS="$XP/Contents/Resources/XProtect.yara"
+            if [ -r "$REGLAS" ]; then
+              VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$XP/Contents/Info.plist" 2>/dev/null || echo "?")
+              if antivirus/build/yarac --no-warnings "xprotect:$REGLAS" /tmp/xprotect.yarc 2> /tmp/xprotect.err; then
+                echo "XProtect $VERSION ($XP): compila, $(grep -c -E '^\s*(private |global )*rule ' "$REGLAS") reglas"
+              else
+                echo "::warning title=XProtect no compila::$XP $VERSION: $(head -3 /tmp/xprotect.err)"
+              fi
+            else
+              echo "No se puede leer $REGLAS"
+            fi
+          done
+          ELASTIC=$(for f in antivirus/reglas/elastic/*.yar; do printf 'elastic:%s ' "$f"; done)
+          antivirus/build/yarac --no-warnings $ELASTIC pulsar:antivirus/reglas/pulsar.yar /tmp/propias.yarc
+          printf '%s' 'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*' > /tmp/eicar.com
+          antivirus/build/yara --compiled-rules --print-namespace /tmp/propias.yarc /tmp/eicar.com | tee /tmp/eicar.txt
+          grep -q "pulsar:Pulsar_Prueba_EICAR" /tmp/eicar.txt
+          echo "Sin falsos positivos en /usr/bin:"
+          antivirus/build/yara --compiled-rules --print-namespace --no-warnings --fast-scan /tmp/propias.yarc /usr/bin | head -5 || true
+
   compilar:
     name: Compilar Púlsar
+    needs: motor
     runs-on: macos-15
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
+
+      - name: Recuperar el motor del antivirus
+        uses: actions/cache/restore@v5
+        with:
+          path: antivirus/build
+          key: yara-${{ hashFiles('antivirus/construir-yara.sh') }}
+          fail-on-cache-miss: true
 
       - name: Compilar para Apple Silicon e Intel
         id: compilar
@@ -87,9 +151,9 @@ jobs:
               echo "La versión $ETIQUETA ya está en Releases. Para publicar otra, sube CFBundleShortVersionString en Recursos/Info.plist."
             fi
           else
-            # Versión nueva: antes de publicarla espera el resultado del trabajo «Probar la app» (hasta 25 minutos).
+            # Versión nueva: antes de publicarla espera el resultado del trabajo «Probar la app» (hasta 35 minutos).
             PRUEBA=""
-            for intento in $(seq 1 100); do
+            for intento in $(seq 1 140); do
               PRUEBA=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/jobs" \
                 --jq '.jobs[] | select(.name == "Probar la app") | "\(.status)|\(.conclusion)"' 2>/dev/null || true)
               case "$PRUEBA" in
@@ -116,11 +180,19 @@ jobs:
 
   probar:
     name: Probar la app
+    needs: motor
     # La prueba dibuja la interfaz de verdad: solo los Mac de GitHub con Apple Silicon tienen gráficos para eso.
     runs-on: macos-15
-    timeout-minutes: 35
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v6
+
+      - name: Recuperar el motor del antivirus
+        uses: actions/cache/restore@v5
+        with:
+          path: antivirus/build
+          key: yara-${{ hashFiles('antivirus/construir-yara.sh') }}
+          fail-on-cache-miss: true
 
       - name: Compilar para este Mac
         run: |
@@ -146,7 +218,7 @@ jobs:
           if [ -d /tmp/prueba ]; then
             cp -R /tmp/prueba/capturas "$REGISTRO/" 2>/dev/null || true
             cp /tmp/prueba/*.log /tmp/prueba/*.txt /tmp/prueba/*.ips "$REGISTRO/" 2>/dev/null || true
-            cp /tmp/prueba/marcas/papelera.txt "$REGISTRO/" 2>/dev/null || true
+            cp /tmp/prueba/marcas/papelera.txt /tmp/prueba/marcas/antivirus.txt /tmp/prueba/marcas/actividad.txt "$REGISTRO/" 2>/dev/null || true
           fi
           printf "prueba: %s\ncommit: %s\nfecha: %s\n" "$PRUEBA" "$GITHUB_SHA" "$(date -u)" > "$REGISTRO/resultado.txt"
           cd "$REGISTRO"

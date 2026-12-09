@@ -1,8 +1,8 @@
 # Púlsar para Mac
 
-Limpiador para Mac, gratis y de código abierto, sin telemetría. Es la versión de Mac de Púlsar, el limpiador de Windows 11 de Andromeda Phantom.
+Limpiador, antivirus y administrador de tareas para Mac, gratis y de código abierto, sin telemetría. Es la versión de Mac de Púlsar, el limpiador de Windows 11 de Andromeda Phantom.
 
-*Free, open-source Mac cleaner with no telemetry. Spanish and English.*
+*Free, open-source Mac cleaner, antivirus and task manager with no telemetry. Spanish and English.*
 
 ## Qué hace
 
@@ -16,6 +16,15 @@ Limpiador para Mac, gratis y de código abierto, sin telemetría. Es la versión
 | **Grandes y viejos** | Archivos pesados o que no abres hace mucho (tú eliges los límites) |
 | **Duplicados** | Archivos con el mismo contenido exacto; detecta los clones APFS, que no ocupan espacio extra |
 | **Apps dormidas** | Apps que no abres hace más de 100 días (ajustable), para desinstalarlas |
+| **Antivirus** | Análisis rápido, completo o de una carpeta con YARA y las firmas de Apple XProtect, Elastic y Púlsar; revisa lo que arranca solo; cuarentena; vigilancia en tiempo real de Descargas, Escritorio y LaunchAgents |
+| **Administrador de tareas** | Procesos (CPU, memoria, hilos, disco, red, firma, árbol; cerrar, forzar, suspender, prioridad), gráficas de rendimiento (CPU por núcleo, memoria, GPU, red, disco), conexiones de red e ítems de inicio |
+
+## Antivirus sin telemetría
+
+- **Motor:** [YARA](https://github.com/VirusTotal/yara) 4.5.5 (BSD-3), compilado por `antivirus/construir-yara.sh` desde un commit fijo y comprobado, sin OpenSSL (usa CommonCrypto de macOS) y sin el módulo `cuckoo`. YARA no tiene código de red.
+- **Firmas:** las de **Apple XProtect** se leen de tu propio Mac (las actualiza macOS); las de **Elastic** (Elastic License 2.0, `antivirus/reglas/elastic`) y las de **Púlsar** van dentro de la app. Nada se descarga al analizar.
+- **No usa ClamAV:** su actualizador manda un identificador fijo (UUID) en cada conexión.
+- La revisión de firmas de código usa Security.framework de macOS, sin conectarse a nada.
 
 ## Seguridad
 
@@ -30,7 +39,7 @@ Descarga `Pulsar-mac.zip` de [Releases](../../releases), descomprímelo y arrast
 
 ## Compilar
 
-Sin Xcode, solo con las herramientas de línea de comandos de Apple (`xcode-select --install`):
+Sin Xcode, solo con las herramientas de línea de comandos de Apple (`xcode-select --install`). La primera vez también compila YARA, que pide `brew install autoconf automake libtool`:
 
 ```bash
 ./construir.sh --instalar
@@ -47,7 +56,12 @@ El motor se puede probar en Linux, sin la interfaz: `herramientas/linux/revisar-
 - `Fuentes/Centro.swift`: el estado de la app y las acciones de limpiar.
 - `Fuentes/Vista*.swift`: la interfaz (SwiftUI), con siete temas.
 - `Fuentes/Actualizador.swift`: se actualiza sola desde Releases, revisando la huella SHA-256 y la firma.
+- `Fuentes/MotorAntivirus.swift`, `Antivirus.swift`, `Vigilante.swift`, `Firmas.swift`, `MotorInicio.swift`: el antivirus.
+- `Fuentes/MotorActividad.swift`, `Actividad.swift`: el administrador de tareas (libproc, host_statistics, IOKit, nettop y lsof).
+- `antivirus/`: la receta de YARA y las reglas.
 
 ## Licencia
 
 MIT: puedes usar, copiar, modificar y redistribuir el código, también con fines comerciales, siempre que conserves el aviso de copyright. Se ofrece sin garantía. El texto completo está en [LICENSE](LICENSE).
+
+Lo de terceros conserva su licencia: YARA (BSD-3-Clause, `LICENCIA-YARA.txt` dentro de la app) y las reglas de Elastic (Elastic License 2.0, `antivirus/reglas/elastic/LICENCIA-Elastic-2.0.txt`).

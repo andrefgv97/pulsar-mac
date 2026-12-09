@@ -4,6 +4,8 @@ struct VistaPrincipal: View {
     @EnvironmentObject var ajustes: Ajustes
     @EnvironmentObject var centro: Centro
     @EnvironmentObject var actualizador: Actualizador
+    @EnvironmentObject var antivirus: Antivirus
+    @EnvironmentObject var actividad: Actividad
 
     var body: some View {
         ZStack {
@@ -36,6 +38,8 @@ struct VistaPrincipal: View {
                 .environmentObject(ajustes)
                 .environmentObject(centro)
                 .environmentObject(actualizador)
+                .environmentObject(antivirus)
+                .environmentObject(actividad)
         }
         .preferredColorScheme(ajustes.tema.oscuro ? .dark : .light)
         .tint(ajustes.tema.acento)
@@ -52,6 +56,8 @@ struct VistaPrincipal: View {
         case .grandes: VistaGrandes()
         case .duplicados: VistaDuplicados()
         case .dormidas: VistaDormidas()
+        case .antivirus: VistaAntivirus()
+        case .actividad: VistaActividad()
         }
     }
 }
@@ -76,8 +82,11 @@ struct BarraLateral: View {
             }
             .padding(.bottom, 4)
 
-            VStack(spacing: 4) {
+            VStack(spacing: 3) {
                 ForEach(Seccion.allCases) { s in
+                    if s == .antivirus {
+                        Divider().opacity(0.4).padding(.vertical, 3)
+                    }
                     BotonSeccion(seccion: s)
                 }
             }
@@ -140,6 +149,7 @@ extension BarraLateral {
 private struct BotonSeccion: View {
     @EnvironmentObject var ajustes: Ajustes
     @EnvironmentObject var centro: Centro
+    @EnvironmentObject var antivirus: Antivirus
     let seccion: Seccion
     @State private var encima = false
 
@@ -160,6 +170,12 @@ private struct BotonSeccion: View {
                 Spacer(minLength: 4)
                 if centro.estado(seccion) == .escaneando || (seccion == .resumen && centro.escaneandoAlgo) {
                     ProgressView().controlSize(.mini)
+                } else if seccion == .antivirus {
+                    let r = antivirus.resumen(ajustes.es)
+                    Circle()
+                        .fill(!antivirus.amenazas.isEmpty ? tema.peligro : (r.alerta ? Color.orange : tema.exito))
+                        .frame(width: 8, height: 8)
+                        .shadow(color: (!antivirus.amenazas.isEmpty ? tema.peligro : tema.exito).opacity(0.7), radius: 3)
                 } else if seccion != .resumen && seccion != .mapa, let bytes = centro.encontrado(seccion), bytes > 0 {
                     Text(Formato.bytes(bytes))
                         .font(.system(size: 10.5, weight: .semibold, design: .monospaced))
@@ -167,7 +183,7 @@ private struct BotonSeccion: View {
                 }
             }
             .padding(.horizontal, 10)
-            .padding(.vertical, 7)
+            .padding(.vertical, 6)
             .background {
                 let forma = RoundedRectangle(cornerRadius: 9, style: .continuous)
                 if elegida {

@@ -2,6 +2,7 @@ import Foundation
 import AppKit
 import CryptoKit
 import CoreServices
+import UserNotifications
 
 /// Lo que se le pide a macOS: Spotlight, la Papelera, el Finder y las apps abiertas.
 enum Plataforma {
@@ -114,6 +115,34 @@ enum Plataforma {
 
     static func icono(_ url: URL) -> NSImage {
         NSWorkspace.shared.icon(forFile: url.path)
+    }
+
+    // MARK: - Notificaciones (locales: no pasan por internet)
+
+    static func pedirNotificaciones() {
+        guard !ModoPrueba.activo else { return }
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    static func notificar(titulo: String, texto: String) {
+        guard !ModoPrueba.activo else { return }
+        let contenido = UNMutableNotificationContent()
+        contenido.title = titulo
+        contenido.body = texto
+        contenido.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: contenido, trigger: nil))
+    }
+
+    // MARK: - Con contraseña
+
+    /// Corre un guion de shell como administrador: macOS muestra su propia ventana para la contraseña.
+    /// Devuelve false si se canceló o falló.
+    static func correrComoAdmin(_ guion: String, motivo: String) -> Bool {
+        func citar(_ texto: String) -> String {
+            "\"" + texto.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
+        }
+        let applescript = "do shell script \(citar(guion)) with administrator privileges with prompt \(citar(motivo))"
+        return Comando.correr("/usr/bin/osascript", ["-e", applescript], salida: false).codigo == 0
     }
 
     // MARK: - Acceso total al disco

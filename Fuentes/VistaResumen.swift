@@ -125,6 +125,8 @@ struct AnilloDisco: View {
 private struct TarjetaSeccion: View {
     @EnvironmentObject var ajustes: Ajustes
     @EnvironmentObject var centro: Centro
+    @EnvironmentObject var antivirus: Antivirus
+    @EnvironmentObject var actividad: Actividad
     let seccion: Seccion
 
     var body: some View {
@@ -148,7 +150,7 @@ private struct TarjetaSeccion: View {
                 }
                 Text(resultado)
                     .font(.system(size: 20, weight: .semibold, design: .rounded))
-                    .foregroundStyle(estado.yaCorrio ? tema.lectura : tema.textoSuave)
+                    .foregroundStyle(colorResultado)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
                 Text(explicacion)
@@ -164,7 +166,26 @@ private struct TarjetaSeccion: View {
         .buttonStyle(.plain)
     }
 
+    private var colorResultado: Color {
+        let tema = ajustes.tema
+        if seccion == .antivirus {
+            let r = antivirus.resumen(ajustes.es)
+            return !antivirus.amenazas.isEmpty ? tema.peligro : (r.alerta ? Color.orange : tema.exito)
+        }
+        if seccion == .actividad { return tema.lectura }
+        return centro.estado(seccion).yaCorrio ? tema.lectura : tema.textoSuave
+    }
+
     private var resultado: String {
+        if seccion == .antivirus {
+            if let tipo = antivirus.analizando, tipo != .archivos { return ajustes.t("Analizando…", "Scanning…") }
+            return antivirus.resumen(ajustes.es).texto
+        }
+        if seccion == .actividad {
+            guard !actividad.procesos.isEmpty else { return ajustes.t("En vivo", "Live") }
+            let s = actividad.sistema
+            return String(format: "CPU %.0f%% · ", s.cpuTotal) + Formato.bytes(Int64(s.memoriaUsada))
+        }
         let estado = centro.estado(seccion)
         if estado == .escaneando { return ajustes.t("Escaneando…", "Scanning…") }
         guard estado.yaCorrio else { return ajustes.t("Sin escanear", "Not scanned") }
@@ -190,6 +211,8 @@ private struct TarjetaSeccion: View {
         case .grandes: return ajustes.t("Archivos pesados o que no abres hace mucho.", "Heavy files or ones you haven't opened in ages.")
         case .duplicados: return ajustes.t("Copias exactas del mismo archivo.", "Exact copies of the same file.")
         case .dormidas: return ajustes.t("Apps que no abres hace más de \(ajustes.diasDormida) días.", "Apps you haven't opened in over \(ajustes.diasDormida) days.")
+        case .antivirus: return ajustes.t("Firmas de Apple y Elastic, sin enviar nada a nadie.", "Apple and Elastic signatures, sending nothing to anyone.")
+        case .actividad: return ajustes.t("Procesos, rendimiento, red y lo que arranca solo.", "Processes, performance, network and startup items.")
         case .resumen: return ""
         }
     }
@@ -213,8 +236,8 @@ private struct Guia: View {
             HStack(alignment: .top, spacing: 14) {
                 paso(1, "dot.radiowaves.left.and.right",
                      ajustes.t("Escanea", "Scan"),
-                     ajustes.t("«Escanear todo» revisa basura, apps, restos, archivos grandes y duplicados. Solo mira; no borra nada.",
-                               "“Scan everything” checks junk, apps, leftovers, large files and duplicates. It only looks; it deletes nothing."))
+                     ajustes.t("«Escanear todo» revisa basura, apps, restos, archivos grandes, duplicados y virus. Solo mira; no borra nada.",
+                               "“Scan everything” checks junk, apps, leftovers, large files, duplicates and malware. It only looks; it deletes nothing."))
                 paso(2, "checkmark.square",
                      ajustes.t("Revisa", "Review"),
                      ajustes.t("Cada sección te enseña lo que encontró. Lo seguro ya viene marcado; lo tuyo (archivos grandes) no.",

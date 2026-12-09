@@ -7,6 +7,8 @@ struct PulsarApp: App {
     @StateObject private var ajustes = Ajustes.compartidos
     @StateObject private var centro = Centro.compartido
     @StateObject private var actualizador = Actualizador.compartido
+    @StateObject private var antivirus = Antivirus.compartido
+    @StateObject private var actividad = Actividad.compartido
 
     var body: some Scene {
         WindowGroup(ajustes.t("Púlsar", "Pulsar")) {
@@ -14,7 +16,9 @@ struct PulsarApp: App {
                 .environmentObject(ajustes)
                 .environmentObject(centro)
                 .environmentObject(actualizador)
-                .frame(minWidth: 1080, minHeight: 700)
+                .environmentObject(antivirus)
+                .environmentObject(actividad)
+                .frame(minWidth: 1120, minHeight: 720)
         }
         .defaultSize(width: 1320, height: 860)
         .commands {
@@ -38,6 +42,7 @@ struct PulsarApp: App {
 final class DelegadoApp: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         Centro.compartido.arrancar()
+        Antivirus.compartido.preparar()
         if ModoPrueba.activo {
             ModoPrueba.arrancar()
         } else {

@@ -136,6 +136,12 @@ enum Formato {
         formatoBytes.string(fromByteCount: n)
     }
 
+    /// Bytes por segundo: «1.2 MB/s».
+    static func velocidad(_ porSegundo: Double) -> String {
+        guard porSegundo >= 1 else { return "0 KB/s" }
+        return formatoBytes.string(fromByteCount: Int64(porSegundo)) + "/s"
+    }
+
     static func numero(_ n: Int) -> String {
         let f = NumberFormatter()
         f.numberStyle = .decimal
@@ -149,6 +155,13 @@ enum Formato {
         f.dateStyle = .medium
         f.timeStyle = .none
         return f.string(from: d)
+    }
+
+    /// Una huella corta y estable de un texto (FNV-1a), para nombres de archivo.
+    static func huella(_ texto: String) -> String {
+        var h: UInt64 = 0xcbf2_9ce4_8422_2325
+        for b in texto.utf8 { h = (h ^ UInt64(b)) &* 0x0000_0100_0000_01b3 }
+        return String(h, radix: 16)
     }
 
     /// «Hace 3 días», «hace 2 años»…
@@ -165,6 +178,36 @@ enum Formato {
 
 /// Corre un programa del sistema y devuelve su salida.
 enum Comando {
+    /// Como `correr`, pero también devuelve lo que el programa escribió como error.
+    static func correrConError(_ programa: String, _ argumentos: [String]) -> (codigo: Int32, texto: String, error: String) {
+        let proceso = Process()
+        proceso.executableURL = URL(fileURLWithPath: programa)
+        proceso.arguments = argumentos
+        proceso.standardInput = FileHandle.nullDevice
+        let salida = Pipe()
+        let errores = Pipe()
+        proceso.standardOutput = salida
+        proceso.standardError = errores
+        do {
+            try proceso.run()
+        } catch {
+            return (-1, "", error.localizedDescription)
+        }
+        // Se leen los dos a la vez para que ninguno se llene y detenga al programa.
+        final class Caja { var datos = Data() }
+        let caja = Caja()
+        let grupo = DispatchGroup()
+        grupo.enter()
+        DispatchQueue.global(qos: .utility).async {
+            caja.datos = errores.fileHandleForReading.readDataToEndOfFile()
+            grupo.leave()
+        }
+        let datos = salida.fileHandleForReading.readDataToEndOfFile()
+        grupo.wait()
+        proceso.waitUntilExit()
+        return (proceso.terminationStatus, String(decoding: datos, as: UTF8.self), String(decoding: caja.datos, as: UTF8.self))
+    }
+
     @discardableResult
     static func correr(_ programa: String, _ argumentos: [String], salida: Bool = true) -> (codigo: Int32, texto: String) {
         let proceso = Process()
