@@ -50,7 +50,7 @@ jobs:
           antivirus/construir-yara.sh
 
       - name: Guardar YARA para las próximas compilaciones
-        if: steps.guardado.outputs.cache-hit != 'true' && steps.armar.outcome == 'success'
+        if: steps.guardado.outputs.cache-hit != 'true' && steps.armar.outcome == 'success' && hashFiles('antivirus/build/yara') != ''
         uses: actions/cache/save@v5
         with:
           path: antivirus/build

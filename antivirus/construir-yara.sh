@@ -26,7 +26,7 @@ fi
 
 mkdir -p "$SALIDA"
 for arq in arm64 x86_64; do
-  echo "Compilando YARA $VERSION para $arq…"
+  echo "Compilando YARA ${VERSION} para ${arq}…"
   rm -rf "$TEMPORAL/obra-$arq"
   cp -R "$TEMPORAL/yara" "$TEMPORAL/obra-$arq"
   host="aarch64-apple-darwin"
