@@ -51,7 +51,8 @@ cp "$TEMPORAL/yara/COPYING" "$SALIDA/LICENCIA-YARA.txt"
 echo "$VERSION" > "$SALIDA/VERSION"
 
 # Sin bibliotecas de Homebrew: solo las del sistema.
-if otool -L "$SALIDA/yara" | tail -n +2 | grep -v -E "^\s+/usr/lib/|^\s+/System/" ; then
+# (otool -L de un binario universal también imprime «(architecture …):»; solo cuentan las líneas con sangría.)
+if otool -L "$SALIDA/yara" | grep -E "^[[:space:]]" | grep -v -E "^[[:space:]]+(/usr/lib/|/System/)" ; then
   echo "yara enlaza bibliotecas fuera del sistema; no sirve para repartir."
   exit 1
 fi
