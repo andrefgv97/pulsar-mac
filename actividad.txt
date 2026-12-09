@@ -1,0 +1,7 @@
+ok
+suspender ok
+reanudar ok
+terminar ok
+procesos: 507 (261 con detalle, 33 con CPU)
+cpu 35%, núcleos 3, memoria 4.4 GB de 7.52 GB, gpu sin dato
+red: 0 procesos con tráfico · conexiones: 7 · inicio: 14 · firmas: 415

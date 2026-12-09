@@ -1,0 +1,27 @@
+Pantalla: 
+Muestra: 340M
+herramientas/prueba.sh: line 106:  2036 Terminated: 15          sleep 1800
+La app terminó con código 0. Última pantalla: 9-fin
+[prueba] Administrador: ok · suspender ok · reanudar ok · terminar ok · procesos: 507 (261 con detalle, 33 con CPU) · cpu 35%, núcleos 3, memoria 4.4 GB de 7.52 GB, gpu sin dato · red: 0 procesos con tráfico · conexiones: 7 · inicio: 14 · firmas: 415
+[prueba] Papelera: ok: 2 duplicados en la Papelera
+[prueba] resumen: - · mapa: 356.5 MB · basura: 335.1 MB · desinstalar: 2.75 GB · restos: 0 bytes · grandes: 230.7 MB · duplicados: 0 bytes · dormidas: 0 bytes · antivirus: - · actividad: -
+[prueba] Apps: 15 · dormidas: 0 · restos: 0 · duplicados: 0 · grandes: 2
+[prueba] Antivirus: ok · firmas: xprotect=333, elastic=96, pulsar=2 · amenazas: Pulsar_Prueba_Interna, EICAR, Pulsar_Prueba_EICAR · sospechas: com.pulsar.prueba.agente, Runner.Worker, Runner.Listener · cuarentena ok · restaurar ok · vigilancia ok
+Papelera: ok: 2 duplicados en la Papelera
+antivirus:
+    ok
+    firmas: xprotect=333, elastic=96, pulsar=2
+    amenazas: Pulsar_Prueba_Interna, EICAR, Pulsar_Prueba_EICAR
+    sospechas: com.pulsar.prueba.agente, Runner.Worker, Runner.Listener
+    cuarentena ok
+    restaurar ok
+    vigilancia ok
+actividad:
+    ok
+    suspender ok
+    reanudar ok
+    terminar ok
+    procesos: 507 (261 con detalle, 33 con CPU)
+    cpu 35%, núcleos 3, memoria 4.4 GB de 7.52 GB, gpu sin dato
+    red: 0 procesos con tráfico · conexiones: 7 · inicio: 14 · firmas: 415
+Capturas: 49

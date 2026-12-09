@@ -1,0 +1,7 @@
+ok
+firmas: xprotect=333, elastic=96, pulsar=2
+amenazas: Pulsar_Prueba_Interna, EICAR, Pulsar_Prueba_EICAR
+sospechas: com.pulsar.prueba.agente, Runner.Worker, Runner.Listener
+cuarentena ok
+restaurar ok
+vigilancia ok
