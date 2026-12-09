@@ -570,15 +570,19 @@ private struct DesgloseMemoria: View {
         let tema = ajustes.tema
         let presion: (String, Color) = s.presion >= 4 ? (ajustes.t("crítica", "critical"), tema.peligro)
             : (s.presion >= 2 ? (ajustes.t("alta", "high"), Color.orange) : (ajustes.t("normal", "normal"), tema.exito))
-        HStack(spacing: 14) {
-            fila(ajustes.t("Apps", "Apps"), Int64(s.memoriaApps))
-            fila(ajustes.t("Fija", "Wired"), Int64(s.memoriaFija))
-            fila(ajustes.t("Comprimida", "Compressed"), Int64(s.memoriaComprimida))
-            fila(ajustes.t("Caché", "Cached"), Int64(s.memoriaCache))
-            fila("Swap", Int64(s.swapUsado))
-            VStack(alignment: .leading, spacing: 2) {
-                Rotulo(texto: ajustes.t("Presión", "Pressure"), tamano: 9)
-                Text(presion.0).font(.system(size: 12, weight: .bold)).foregroundStyle(presion.1)
+        Grid(alignment: .leading, horizontalSpacing: 18, verticalSpacing: 8) {
+            GridRow {
+                fila(ajustes.t("Apps", "Apps"), Int64(s.memoriaApps))
+                fila(ajustes.t("Fija", "Wired"), Int64(s.memoriaFija))
+                fila(ajustes.t("Comprimida", "Compressed"), Int64(s.memoriaComprimida))
+            }
+            GridRow {
+                fila(ajustes.t("Caché", "Cached"), Int64(s.memoriaCache))
+                fila("Swap", Int64(s.swapUsado))
+                VStack(alignment: .leading, spacing: 2) {
+                    Rotulo(texto: ajustes.t("Presión", "Pressure"), tamano: 9)
+                    Text(presion.0).font(.system(size: 12, weight: .bold)).foregroundStyle(presion.1)
+                }
             }
         }
     }

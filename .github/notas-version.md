@@ -1,4 +1,4 @@
-**Púlsar para Mac 1.1** · limpiador, antivirus y administrador de tareas, gratis, sin telemetría y de código abierto.
+**Púlsar para Mac 1.1.1** · limpiador, antivirus y administrador de tareas, gratis, sin telemetría y de código abierto.
 
 **Instalar:** descarga `Pulsar-mac.zip`, descomprímelo y arrastra **Púlsar** a Aplicaciones. La primera vez, haz clic derecho → Abrir. Si ya tienes la 1.0, se actualiza sola.
 
@@ -15,3 +15,5 @@
   - **Rendimiento:** gráficas de CPU (y cada núcleo), memoria y presión, GPU, red y disco; carga, temperatura y tiempo encendida.
   - **Red:** las conexiones abiertas de cada app.
   - **Inicio:** agentes y servicios que arrancan solos, con su firma, y un interruptor para desactivarlos.
+
+**1.1.1:** un agente de inicio que usa un programa del sistema (como /bin/bash) ya no aparece «corriendo» solo porque bash está abierto; el desglose de memoria se acomoda en dos filas.

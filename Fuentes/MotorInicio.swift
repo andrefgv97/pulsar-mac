@@ -52,7 +52,9 @@ enum MotorInicio {
                 let desactivado = desactivadoPlist
                     || (ambito == .sistema ? desactivadosSistema.contains(etiqueta) : desactivadosUsuario.contains(etiqueta))
                 var pid = enUsuario[etiqueta] ?? nil
-                if pid == nil, let p = programa { pid = procesos[p] }
+                // Por la ruta solo se reconoce un programa propio; /bin/bash o /usr/bin/python3 los usa todo el mundo.
+                let compartido = ["/bin/", "/usr/bin/", "/usr/sbin/", "/sbin/", "/System/"].contains { programa?.hasPrefix($0) ?? false }
+                if pid == nil, !compartido, let p = programa { pid = procesos[p] }
                 let mantener: Bool = {
                     if let b = lista["KeepAlive"] as? Bool { return b }
                     return lista["KeepAlive"] is [String: Any]
