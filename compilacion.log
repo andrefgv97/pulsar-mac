@@ -1,0 +1,22 @@
+Compilando para arm64 (puede tardar un par de minutos)…
+Fuentes/VistaActividad.swift:428:13: warning: initialization of immutable value 'tema' was never used; consider replacing with assignment to '_' or removing it
+426 | 
+427 |     var body: some View {
+428 |         let tema = ajustes.tema
+    |             `- warning: initialization of immutable value 'tema' was never used; consider replacing with assignment to '_' or removing it
+429 |         let s = actividad.sistema
+430 |         let h = actividad.historial
+Compilando para x86_64 (puede tardar un par de minutos)…
+Fuentes/VistaActividad.swift:428:13: warning: initialization of immutable value 'tema' was never used; consider replacing with assignment to '_' or removing it
+426 | 
+427 |     var body: some View {
+428 |         let tema = ajustes.tema
+    |             `- warning: initialization of immutable value 'tema' was never used; consider replacing with assignment to '_' or removing it
+429 |         let s = actividad.sistema
+430 |         let h = actividad.historial
+Firmando…
+build/Púlsar.app/Contents/Helpers/yara: replacing existing signature
+build/Púlsar.app/Contents/Helpers/yarac: replacing existing signature
+build/Púlsar.app: replacing existing signature
+Lista: build/Púlsar.app
+Ábrela con:  open "build/Púlsar.app"
