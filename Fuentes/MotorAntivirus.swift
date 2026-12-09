@@ -33,7 +33,8 @@ struct Amenaza: Identifiable, Hashable {
         return nombre.replacingOccurrences(of: "_", with: " ")
     }
 
-    var esPrueba: Bool { regla.hasPrefix("Pulsar_Prueba") }
+    /// EICAR y los archivos de prueba de Púlsar: inofensivos (Apple también tiene una regla para EICAR).
+    var esPrueba: Bool { regla.hasPrefix("Pulsar_Prueba") || regla.uppercased().contains("EICAR") }
 
     /// Si la amenaza está dentro de una app, la unidad que se aísla es la app completa.
     var unidad: URL {

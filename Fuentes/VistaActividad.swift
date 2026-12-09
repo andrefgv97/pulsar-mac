@@ -134,8 +134,9 @@ private struct PestanaProcesos: View {
                     .foregroundStyle(tema.textoSuave)
             }
             Table(filas, selection: $seleccion, sortOrder: $orden) {
+                // Las celdas de una tabla no reciben los objetos del entorno: todo se les pasa directo.
                 TableColumn(ajustes.t("Nombre", "Name"), value: \Proceso.nombre) { p in
-                    CeldaNombre(p: p)
+                    CeldaNombre(p: p, icono: actividad.iconos[p.pid], ajustes: ajustes)
                 }
                 .width(min: 180, ideal: 260)
                 TableColumn("CPU", value: \Proceso.cpu) { p in
@@ -169,7 +170,7 @@ private struct PestanaProcesos: View {
                 }
                 .width(min: 44, ideal: 56)
                 TableColumn(ajustes.t("Firma", "Signature")) { p in
-                    CeldaFirma(ruta: p.ruta)
+                    CeldaFirma(firma: actividad.firma(p.ruta), ajustes: ajustes)
                 }
                 .width(min: 80, ideal: 120)
             }
@@ -177,7 +178,7 @@ private struct PestanaProcesos: View {
             .scrollContentBackground(.hidden)
             .contextMenu(forSelectionType: Proceso.ID.self) { ids in
                 if let id = ids.first, let p = actividad.procesos.first(where: { $0.id == id }) {
-                    MenuProceso(p: p)
+                    MenuProceso(p: p, ajustes: ajustes, actividad: actividad)
                 }
             }
             .panelConsola(relleno: 8)
@@ -189,9 +190,9 @@ private struct PestanaProcesos: View {
 }
 
 private struct CeldaNombre: View {
-    @EnvironmentObject var ajustes: Ajustes
-    @EnvironmentObject var actividad: Actividad
     let p: Proceso
+    let icono: NSImage?
+    let ajustes: Ajustes
 
     var body: some View {
         HStack(spacing: 6) {
@@ -199,7 +200,7 @@ private struct CeldaNombre: View {
                 Spacer().frame(width: CGFloat(p.profundidad) * 14)
             }
             Group {
-                if let icono = actividad.iconos[p.pid] {
+                if let icono = icono {
                     Image(nsImage: icono).resizable()
                 } else if !p.ruta.isEmpty {
                     Image(nsImage: Plataforma.icono(URL(fileURLWithPath: p.ruta))).resizable()
@@ -222,13 +223,12 @@ private struct CeldaNombre: View {
 }
 
 private struct CeldaFirma: View {
-    @EnvironmentObject var ajustes: Ajustes
-    @EnvironmentObject var actividad: Actividad
-    let ruta: String
+    let firma: EstadoFirma?
+    let ajustes: Ajustes
 
     var body: some View {
         let tema = ajustes.tema
-        if let firma = actividad.firma(ruta) {
+        if let firma = firma {
             let color: Color = {
                 switch firma {
                 case .apple, .desarrollador: return tema.exito
@@ -249,9 +249,9 @@ private struct CeldaFirma: View {
 
 /// Acciones sobre un proceso: en el menú contextual y en el panel de abajo.
 private struct MenuProceso: View {
-    @EnvironmentObject var ajustes: Ajustes
-    @EnvironmentObject var actividad: Actividad
     let p: Proceso
+    let ajustes: Ajustes
+    let actividad: Actividad
 
     var body: some View {
         Button(ajustes.t("Cerrar", "Quit")) { actividad.hacer(.terminar, p) }
@@ -316,7 +316,7 @@ private struct DetalleProceso: View {
                 }
                 .buttonStyle(BotonPulsar(compacto: true))
                 Menu {
-                    MenuProceso(p: p)
+                    MenuProceso(p: p, ajustes: ajustes, actividad: actividad)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
